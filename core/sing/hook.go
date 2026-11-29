@@ -35,13 +35,30 @@ func (h *HookServer) RoutedConnection(_ context.Context, conn net.Conn, m adapte
 	}
 	taguuid := format.UserTag(m.Inbound, m.User)
 	ip := m.Source.Addr.String()
-	if b, r := l.CheckLimit(taguuid, ip, true, true); r {
-		conn.Close()
-		log.Error("[", m.Inbound, "] ", "Limited ", m.User, " by ip or conn")
-		return conn
-	} else if b != nil {
-		conn = rate.NewConnRateLimiter(conn, b)
+		
+	if m.User == "" {
+		log.Debug(
+			"[LIMIT] skip user limit for connection without user identity",
+			" inbound=", m.Inbound,
+			" source=", ip,
+		)
+	} else {
+		b, reject := l.CheckLimit(taguuid, ip, true, true)
+
+		if reject {
+			conn.Close()
+			log.Error(
+				"[", m.Inbound, "] ",
+				"Limited ", m.User, " by ip or conn",
+			)
+			return conn
+		}
+
+		if b != nil {
+			conn = rate.NewConnRateLimiter(conn, b)
+		}
 	}
+
 	if l != nil {
 		destStr := m.Destination.AddrString()
 		protocol := m.Protocol

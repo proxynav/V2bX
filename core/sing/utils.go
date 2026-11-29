@@ -14,6 +14,10 @@ func processFallback(c *conf.Options, fallbackForALPN map[string]*option.ServerO
 		if err != nil {
 			return fmt.Errorf("unable to parse fallbackForALPN server port error: %s", err)
 		}
+
+		if fallbackPort < 1 || fallbackPort > 65535 {
+			return fmt.Errorf("fallback port out of range: %d", fallbackPort)
+		}
 		fallbackForALPN[k] = &option.ServerOptions{Server: v.Server, ServerPort: uint16(fallbackPort)}
 	}
 	return nil
